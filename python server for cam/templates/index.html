@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ESP32-CAM Stream</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+        }
+        #stream-container {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        #latest-image {
+            width: 100%;
+            border-radius: 4px;
+        }
+        .status-box {
+            margin-top: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <h1>Live Camera Stream</h1>
+    
+    <div id="stream-container">
+        <img id="latest-image" src="/uploads/photo_latest.jpg" 
+             alt="Latest photo"
+             onerror="this.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='">
+    </div>
+    
+    <div class="status-box">
+        <p>Last Updated: <span id="update-time">Never</span></p>
+        <p>Image Size: <span id="image-size">0</span> bytes</p>
+        <p>Status: <span id="status">Waiting for first image...</span></p>
+    </div>
+
+    <script>
+        function updateImage() {
+            const img = document.getElementById('latest-image');
+            const cacheBuster = Date.now();
+
+            // Preload image to reduce flicker
+            const preImg = new Image();
+            preImg.onload = function() {
+                img.src = `/uploads/photo_latest.jpg?${cacheBuster}`;
+                document.getElementById('update-time').textContent = new Date().toLocaleTimeString();
+                fetch(img.src, { method: 'HEAD' })
+                    .then(response => {
+                        document.getElementById('image-size').textContent = response.headers.get('content-length') + ' bytes';
+                        document.getElementById('status').textContent = 'Active';
+                    })
+                    .catch(() => {
+                        document.getElementById('status').textContent = 'Connection Error';
+                    });
+            };
+            preImg.onerror = function() {
+                document.getElementById('status').textContent = 'Image Load Error';
+            };
+            preImg.src = `/uploads/photo_latest.jpg?${cacheBuster}`;
+        }
+
+        setInterval(updateImage, 1000);
+        updateImage();
+    </script>
+</body>
+</html>
